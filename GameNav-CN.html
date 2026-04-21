@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GameNav 游戏导航</title>
+  <style>
+    :root{
+      --bg: #0b1020;
+      --panel: rgba(255,255,255,.06);
+      --panel2: rgba(255,255,255,.09);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --border: rgba(255,255,255,.12);
+      --primary: #6ea8fe;
+      --primary2:#8b5cf6;
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --danger:#ef4444;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+      --radius2: 12px;
+    }
+    [data-theme="light"]{
+      --bg: #f6f7fb;
+      --panel: rgba(0,0,0,.04);
+      --panel2: rgba(0,0,0,.06);
+      --text: rgba(0,0,0,.86);
+      --muted: rgba(0,0,0,.58);
+      --border: rgba(0,0,0,.10);
+      --primary:#2563eb;
+      --primary2:#7c3aed;
+      --shadow: 0 14px 40px rgba(0,0,0,.10);
+    }
+
+    *{ box-sizing: border-box; }
+    body{
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background:
+        radial-gradient(1200px 500px at 10% 0%, rgba(110,168,254,.25), transparent 60%),
+        radial-gradient(900px 450px at 90% 15%, rgba(139,92,246,.22), transparent 55%),
+        radial-gradient(1000px 550px at 50% 100%, rgba(34,197,94,.12), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container{
+      width: min(1160px, calc(100% - 24px));
+      margin: 0 auto;
+      padding: 18px 0 60px;
+    }
+
+    header{
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      margin: 10px 0 18px;
+    }
+
+    .topbar{
+      display:flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, var(--panel), rgba(255,255,255,.03));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand{
+      display:flex;
+      gap: 10px;
+      align-items: center;
+      min-width: 220px;
+    }
+    .logo{
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary2));
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight: 800;
+      letter-spacing: .5px;
+    }
+    .brand h1{
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .brand p{
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .controls{
+      display:flex;
+      gap: 10px;
+      align-items: center;
+      flex: 1;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .search{
+      flex: 1;
+      min-width: 260px;
+      max-width: 520px;
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.04);
+    }
+    .search input{
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .search .hint{
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .btn{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 650;
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      user-select: none;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+    }
+    .btn:hover{ background: rgba(255,255,255,.07); }
+    .btn:active{ transform: scale(.98); }
+
+    .select{
+      display:flex;
+      align-items:center;
+      gap: 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      padding: 10px 12px;
+    }
+    .select label{
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .select select{
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      max-width: 220px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 260px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 940px){
+      header{ top: 0; }
+      .grid{ grid-template-columns: 1fr; }
+      .brand{ min-width: auto; }
+      .search{ min-width: 200px; }
+    }
+
+    .sidebar{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      border-radius: var(--radius);
+      overflow: hidden;
+      position: sticky;
+      top: 92px;
+    }
+    @media (max-width: 940px){
+      .sidebar{ position: static; top: auto; }
+    }
+
+    .side-title{
+      padding: 14px 14px 10px;
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .side-title h2{
+      margin: 0;
+      font-size: 13px;
+      letter-spacing: .2px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 850;
+    }
+
+    .side-list{
+      padding: 10px;
+      display:flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .side-item{
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      justify-content: space-between;
+      padding: 10px 10px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: rgba(255,255,255,.02);
+      cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, transform .08s ease;
+    }
+    .side-item:hover{
+      background: rgba(255,255,255,.05);
+      border-color: rgba(255,255,255,.10);
+    }
+    .side-item:active{ transform: scale(.99); }
+
+    .pill{
+      font-size: 12px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.03);
+      font-weight: 800;
+    }
+    .side-item .name{
+      font-weight: 850;
+      font-size: 14px;
+    }
+
+    main{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      border-radius: var(--radius);
+      padding: 14px;
+      overflow: hidden;
+    }
+
+    .hero{
+      padding: 10px 6px 14px;
+      display:flex;
+      gap: 12px;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .hero-left{
+      max-width: 720px;
+    }
+    .hero h3{
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+    }
+    .hero p{
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .hero-right{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .stat{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      border-radius: 14px;
+      padding: 10px 12px;
+      min-width: 160px;
+    }
+    .stat b{
+      display:block;
+      font-size: 18px;
+      letter-spacing: .2px;
+    }
+    .stat span{
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    section.category{
+      margin-top: 14px;
+      scroll-margin-top: 110px;
+    }
+
+    .section-head{
+      display:flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 6px 10px;
+    }
+    .section-head h4{
+      margin: 0;
+      font-size: 15px;
+      font-weight: 950;
+    }
+    .section-head .sub{
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .cards{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 1100px){
+      .cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px){
+      .cards{ grid-template-columns: 1fr; }
+    }
+
+    .card{
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border-radius: var(--radius2);
+      padding: 12px;
+      display:flex;
+      gap: 12px;
+      align-items: flex-start;
+      min-height: 98px;
+      transition: transform .10s ease, border-color .15s ease, background .15s ease;
+      position: relative;
+    }
+    .card:hover{
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,.18);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+    }
+
+    .thumb{
+      width: 44px; height: 44px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 30% 30%, rgba(110,168,254,.55), transparent 55%),
+                  radial-gradient(circle at 70% 70%, rgba(139,92,246,.45), transparent 60%),
+                  rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.10);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight: 900;
+      letter-spacing: .3px;
+      flex: 0 0 auto;
+    }
+
+    .card .info{
+      flex: 1;
+      min-width: 0;
+    }
+    .title-row{
+      display:flex;
+      align-items:flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card h5{
+      margin: 0;
+      font-size: 14px;
+      font-weight: 950;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .meta{
+      margin-top: 6px;
+      display:flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items:center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .tag{
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .card .actions{
+      display:flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items:flex-end;
+      flex: 0 0 auto;
+    }
+
+    .icon-btn{
+      width: 38px; height: 38px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      cursor: pointer;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+      user-select: none;
+    }
+    .icon-btn:hover{ background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.18); }
+    .icon-btn:active{ transform: scale(.98); }
+
+    .fav{
+      color: rgba(255,255,255,.85);
+      font-size: 16px;
+    }
+    .fav.on{
+      color: #f97316;
+      filter: drop-shadow(0 8px 12px rgba(249,115,22,.25));
+    }
+
+    .open-link{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 13px;
+      transition: background .15s ease, border-color .15s ease, transform .08s ease;
+      white-space: nowrap;
+    }
+    .open-link:hover{ background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.18); }
+    .open-link:active{ transform: scale(.99); }
+
+    .empty{
+      margin-top: 14px;
+      padding: 18px;
+      border: 1px dashed rgba(255,255,255,.20);
+      border-radius: var(--radius2);
+      color: var(--muted);
+      display:none;
+      text-align:center;
+      font-weight: 800;
+    }
+
+    footer{
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 12.5px;
+      text-align:center;
+      font-weight: 700;
+    }
+
+    /* small toast */
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,.65);
+      color: rgba(255,255,255,.95);
+      border: 1px solid rgba(255,255,255,.15);
+      backdrop-filter: blur(10px);
+      padding: 10px 12px;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
+      font-weight: 900;
+      font-size: 13px;
+      z-index: 50;
+      max-width: 92vw;
+      text-align: center;
+    }
+    [data-theme="light"] .toast{
+      background: rgba(255,255,255,.75);
+      color: rgba(0,0,0,.85);
+    }
+    .toast.show{
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+
+    .sr-only{
+      position:absolute;
+      width:1px;height:1px;
+      padding:0;margin:-1px;
+      overflow:hidden;clip:rect(0,0,0,0);
+      white-space:nowrap;border:0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo">GN</div>
+          <div>
+            <h1>GameNav 游戏导航</h1>
+            <p>一站式查找热门游戏 · 收藏你喜欢的</p>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="search" role="search" aria-label="站内搜索">
+            <span aria-hidden="true">🔎</span>
+            <input id="searchInput" type="search" placeholder="搜索游戏名 / 标签…" autocomplete="off" />
+            <span class="hint" id="searchHint">输入关键词</span>
+          </div>
+
+          <div class="select" title="快速筛选分类">
+            <label for="catSelect">分类</label>
+            <select id="catSelect">
+              <option value="all">全部</option>
+            </select>
+          </div>
+
+          <button class="btn" id="themeBtn" type="button" title="切换主题">
+            <span aria-hidden="true">🌙</span>
+            <span>主题</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <aside class="sidebar" aria-label="分类导航">
+        <div class="side-title">
+          <h2>分类导航</h2>
+          <div class="pill" id="favCountPill">收藏 0</div>
+        </div>
+        <div class="side-list" id="sideList">
+          <!-- 动态生成 -->
+        </div>
+      </aside>
+
+      <main>
+        <div class="hero">
+          <div class="hero-left">
+            <h3>精选游戏导航</h3>
+            <p>
+              这是一个可直接上线的前端模板：替换游戏数据（标题、标签、链接）即可使用。
+              收藏会保存在浏览器本地，不需要后端。
+            </p>
+          </div>
+          <div class="hero-right">
+            <div class="stat">
+              <b id="totalGames">0</b>
+              <span>收录游戏</span>
+            </div>
+            <div class="stat">
+              <b id="filteredGames">0</b>
+              <span>当前匹配</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="emptyState" class="empty">
+          没有找到匹配的游戏。试试更换关键词或分类吧！
+        </div>
+
+        <!-- 分类区块 -->
+        <div id="sectionsRoot"></div>
+
+        <footer>
+          © <span id="year"></span> GameNav · 模板示例（可自由改造）
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ========= 你只需要改这里：游戏数据 =========
+    const gameData = [
+      { id:"g1", name:"银河冲刺", category:"动作", tags:["ARPG","爽游"], link:"#", badge:"热门" },
+      { id:"g2", name:"像素方舟", category:"沙盒", tags:["建造","像素"], link:"#", badge:"新" },
+      { id:"g3", name:"王国保卫战", category:"策略", tags:["塔防","卡牌"], link:"#", badge:"推荐" },
+      { id:"g4", name:"星际舰队", category:"策略", tags:["SLG","回合"], link:"#", badge:"热门" },
+      { id:"g5", name:"魔法学院", category:"RPG", tags:["养成","冒险"], link:"#", badge:"推荐" },
+      { id:"g6", name:"街头竞速", category:"竞速", tags:["驾驶","对战"], link:"#", badge:"新" },
+
+      { id:"g7", name:"地牢探险", category:"RPG", tags:["roguelike","刷图"], link:"#", badge:"热门" },
+      { id:"g8", name:"海盗掠夺", category:"动作", tags:["战斗","多人"], link:"#", badge:"推荐" },
+      { id:"g9", name:"森林对决", category:"生存", tags:["生存","探索"], link:"#", badge:"新" },
+
+      { id:"g10", name:"机械迷城", category:"解谜", tags:["益智","剧情"], link:"#", badge:"推荐" },
+      { id:"g11", name:"泡泡消消乐", category:"休闲", tags:["经典","轻松"], link:"#", badge:"热门" },
+      { id:"g12", name:"梦境拼图", category:"解谜", tags:["关卡","挑战"], link:"#", badge:"新" }
+    ];
+
+    // ========= 收藏：保存在本地 =========
+    const STORAGE_KEY = "gamenav_favs_v1";
+    function loadFavs(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return [];
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      }catch(e){
+        return [];
+      }
+    }
+    function saveFavs(ids){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    }
+    let favIds = loadFavs();
+
+    // ========= 主题（可选）=========
+    const THEME_KEY = "gamenav_theme_v1";
+    function applyTheme(theme){
+      document.documentElement.setAttribute("data-theme", theme);
+      const btn = document.getElementById("themeBtn");
+      const icon = btn.querySelector("span[aria-hidden='true']");
+      if(theme === "light"){
+        icon.textContent = "☀️";
+      }else{
+        icon.textContent = "🌙";
+      }
+    }
+    function initTheme(){
+      const t = localStorage.getItem(THEME_KEY);
+      if(t === "light" || t === "dark"){
+        applyTheme(t);
+      }else{
+        // 默认暗色
+        applyTheme("dark");
+      }
+    }
+    function toggleTheme(){
+      const current = document.documentElement.getAttribute("data-theme") || "dark";
+      const next = current === "dark" ? "light" : "dark";
+      applyTheme(next);
+      localStorage.setItem(THEME_KEY, next);
+    }
+
+    // ========= UI 工具 =========
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function toast(msg){
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=> toastEl.classList.remove("show"), 1600);
+    }
+
+    function uniq(arr){
+      return [...new Set(arr)];
+    }
+
+    const categories = uniq(gameData.map(g => g.category));
+
+    const catSelect = document.getElementById("catSelect");
+    const sideList = document.getElementById("sideList");
+    const sectionsRoot = document.getElementById("sectionsRoot");
+    const totalGamesEl = document.getElementById("totalGames");
+    const filteredGamesEl = document.getElementById("filteredGames");
+    const favCountPill = document.getElementById("favCountPill");
+    const emptyState = document.getElementById("emptyState");
+
+    // 渲染分类下拉 + 侧边栏
+    function renderSidebarAndSelect(){
+      catSelect.innerHTML = '<option value="all">全部</option>';
+      sideList.innerHTML = "";
+
+      categories.forEach((cat, idx)=>{
+        const option = document.createElement("option");
+        option.value = cat;
+        option.textContent = cat;
+        catSelect.appendChild(option);
+
+        const item = document.createElement("div");
+        item.className = "side-item";
+        item.dataset.category = cat;
+        item.innerHTML = `
+          <div class="name">${cat}</div>
+          <div class="pill" id="pill-${idx}">${gameData.filter(g=>g.category===cat).length}</div>
+        `;
+        item.addEventListener("click", ()=>{
+          document.getElementById("sec-" + cssSafe(cat)).scrollIntoView({behavior:"smooth", block:"start"});
+          catSelect.value = cat;
+        });
+        sideList.appendChild(item);
+      });
+    }
+
+    function cssSafe(str){
+      return String(str).replace(/[^a-zA-Z0-9_-]/g, "_");
+    }
+
+    // 渲染所有分类区块（初始展示全部）
+    function renderSections(){
+      sectionsRoot.innerHTML = "";
+
+      categories.forEach(cat=>{
+        const sec = document.createElement("section");
+        sec.className = "category";
+        sec.id = "sec-" + cssSafe(cat);
+
+        const count = gameData.filter(g=>g.category===cat).length;
+
+        sec.innerHTML = `
+          <div class="section-head">
+            <h4>${cat}</h4>
+            <div class="sub">共 ${count} 款</div>
+          </div>
+          <div class="cards" data-category="${escapeAttr(cat)}"></div>
+        `;
+        sectionsRoot.appendChild(sec);
+      });
+
+      // 渲染卡片
+      renderCardsForAll();
+    }
+
+    function escapeAttr(s){
+      return String(s).replace(/"/g, "&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    function cardHTML(game){
+      const initials = game.name.slice(0,2);
+      const isFav = favIds.includes(game.id);
+      const badgeColor = badgeColorClass(game.badge);
+
+      return `
+        <div class="card" data-category="${escapeAttr(game.category)}" data-name="${escapeAttr(game.name)}">
+          <div class="thumb" aria-hidden="true">${initials}</div>
+
+          <div class="info">
+            <div class="title-row">
+              <h5 title="${escapeAttr(game.name)}">${game.name}</h5>
+            </div>
+            <div class="meta">
+              <span class="tag">${escapeAttr(game.category)}</span>
+              ${game.badge ? `<span class="tag ${badgeColor}">${escapeAttr(game.badge)}</span>` : ``}
+              ${game.tags.slice(0,3).map(t=>`<span class="tag">${escapeAttr(t)}</span>`).join("")}
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="icon-btn favBtn" type="button" aria-label="收藏" data-id="${escapeAttr(game.id)}" data-fav="${isFav ? "1":"0"}">
+              <span class="fav ${isFav ? "on":""}" aria-hidden="true">${isFav ? "★":"☆"}</span>
+            </button>
+            <a class="open-link" href="${escapeAttr(game.link)}" target="_blank" rel="noopener">
+              <span aria-hidden="true">↗</span> 打开
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function badgeColorClass(badge){
+      const b = String(badge || "").toLowerCase();
+      if(b.includes("新")) return "badge-new";
+      if(b.includes("热门") || b.includes("推荐")) return "badge-hot";
+      return "badge-soft";
+    }
+
+    // badge 颜色
+    const style = document.createElement("style");
+    style.textContent = `
+      .badge-new{ border-color: rgba(34,197,94,.35) !important; color: rgba(34,197,94,.95) !important; }
+      .badge-hot{ border-color: rgba(110,168,254,.35) !important; color: rgba(110,168,254,.95) !important; }
+      .badge-soft{ border-color: rgba(255,255,255,.18) !important; color: rgba(255,255,255,.85) !important; }
+    `;
+    document.head.appendChild(style);
+
+    function renderCardsForAll(){
+      categories.forEach(cat=>{
+        const wrap = document.querySelector(`.cards[data-category="${escapeAttr(cat)}"]`);
+        if(!wrap) return;
+        const games = gameData.filter(g=>g.category===cat);
+        wrap.innerHTML = games.map(cardHTML).join("");
+
+        // 绑定收藏按钮
+        wrap.querySelectorAll(".favBtn").forEach(btn=>{
+          btn.addEventListener("click", (e)=>{
+            const id = btn.dataset.id;
+            toggleFav(id, btn);
+          });
+        });
+      });
+    }
+
+    function updateFavPill(){
+      favCountPill.textContent = `收藏 ${favIds.length}`;
+    }
+
+    function toggleFav(id, btnEl){
+      const idx = favIds.indexOf(id);
+      const isOn = idx !== -1;
+
+      if(isOn){
+        favIds.splice(idx,1);
+        toast("已取消收藏");
+      }else{
+        favIds.push(id);
+        toast("已加入收藏");
+      }
+      saveFavs(favIds);
+      updateFavPill();
+
+      // 更新按钮 UI
+      const icon = btnEl.querySelector(".fav");
+      icon.textContent = isOn ? "☆" : "★";
+      icon.classList.toggle("on", !isOn);
+      btnEl.dataset.fav = isOn ? "0":"1";
+    }
+
+    // ========= 搜索 / 筛选渲染 =========
+    const searchInput = document.getElementById("searchInput");
+    const searchHint = document.getElementById("searchHint");
+
+    function normalize(s){
+      return String(s || "").toLowerCase().trim();
+    }
+
+    function matches(game, q){
+      const nq = normalize(q);
+      if(!nq) return true;
+
+      const hay = [
+        game.name,
+        game.category,
+        ...(game.tags || []),
+        game.badge || ""
+      ].join(" ");
+      return normalize(hay).includes(nq);
+    }
+
+    let currentQuery = "";
+    let currentCategory = "all";
+
+    function applyFilterAndRender(){
+      const q = currentQuery;
+      const cat = currentCategory;
+
+      filteredGamesEl.textContent = "0";
+      emptyState.style.display = "none";
+
+      let total = 0;
+
+      categories.forEach(c=>{
+        const wrap = document.querySelector(`.cards[data-category="${escapeAttr(c)}"]`);
+        if(!wrap) return;
+
+        const games = gameData.filter(g=>{
+          const okCat = (cat === "all") ? true : g.category === cat;
+          const okQ = matches(g, q);
+          return okCat && okQ;
+        });
+
+        total += games.length;
+        wrap.innerHTML = games.map(cardHTML).join("");
+
+        // 绑定收藏按钮
+        wrap.querySelectorAll(".favBtn").forEach(btn=>{
+          btn.addEventListener("click", ()=>{
+            toggleFav(btn.dataset.id, btn);
+          });
+        });
+      });
+
+      filteredGamesEl.textContent = String(total);
+
+      if(total === 0){
+        emptyState.style.display = "block";
+      }else{
+        emptyState.style.display = "none";
+      }
+    }
+
+    function handleSearch(){
+      currentQuery = searchInput.value || "";
+      searchHint.textContent = currentQuery ? "匹配中…" : "输入关键词";
+      applyFilterAndRender();
+    }
+
+    // ========= 初始化 =========
+    function init(){
+      initTheme();
+
+      document.getElementById("year").textContent = new Date().getFullYear();
+      totalGamesEl.textContent = String(gameData.length);
+
+      updateFavPill();
+      renderSidebarAndSelect();
+      renderSections();
+
+      // 应用初始筛选
+      applyFilterAndRender();
+
+      // 监听
+      searchInput.addEventListener("input", ()=>{
+        handleSearch();
+      });
+
+      catSelect.addEventListener("change", ()=>{
+        currentCategory = catSelect.value;
+        applyFilterAndRender();
+      });
+
+      document.getElementById("themeBtn").addEventListener("click", toggleTheme);
+    }
+
+    init();
+  </script>
+</body>
+</html>
